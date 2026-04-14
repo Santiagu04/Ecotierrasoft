@@ -23,7 +23,7 @@ const getAll = async (req, res) => {
                     pv.nombre AS proveedor_nombre,
                     p.fecha_ingreso, p.fecha_vencimiento,
                     p.cantidad, p.precio_proveedor, p.precio_tienda,
-                    p.stock_minimo, p.ultima_actualizacion
+                    p.stock_minimo, p.notas, p.ultima_actualizacion
              FROM productos_insumos p
              LEFT JOIN proveedores pv ON p.proveedor_id = pv.id
              ORDER BY p.nombre ASC`
@@ -41,7 +41,7 @@ const getAll = async (req, res) => {
  * Solo administradores.
  */
 const create = async (req, res) => {
-    const { nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad, precio_proveedor } = req.body;
+    const { nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad, precio_proveedor, notas } = req.body;
 
     // Validar campos obligatorios
     if (!nombre || !categoria || !proveedor_id || !fecha_ingreso || cantidad === undefined || precio_proveedor === undefined) {
@@ -75,8 +75,8 @@ const create = async (req, res) => {
 
         const [resultado] = await pool.query(
             `INSERT INTO productos_insumos
-             (nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad, precio_proveedor, precio_tienda, stock_minimo, creado_por)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 5, ?)`,
+             (nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad, precio_proveedor, precio_tienda, stock_minimo, notas, creado_por)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 5, ?, ?)`,
             [
                 nombre.trim(),
                 categoria,
@@ -86,6 +86,7 @@ const create = async (req, res) => {
                 Math.floor(Number(cantidad)),
                 Number(precio_proveedor),
                 precioTienda,
+                notas || null,
                 req.session.usuarioId,
             ]
         );
@@ -141,7 +142,7 @@ const update = async (req, res) => {
     }
 
     // Admin: edición completa
-    const { nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad, precio_proveedor } = req.body;
+    const { nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad, precio_proveedor, notas } = req.body;
 
     if (!nombre || !categoria || !proveedor_id || !fecha_ingreso || cantidad === undefined || precio_proveedor === undefined) {
         return res.status(400).json({ ok: false, mensaje: 'Por favor completa todos los campos requeridos' });
@@ -170,12 +171,12 @@ const update = async (req, res) => {
         await pool.query(
             `UPDATE productos_insumos
              SET nombre = ?, categoria = ?, proveedor_id = ?, fecha_ingreso = ?, fecha_vencimiento = ?,
-                 cantidad = ?, precio_proveedor = ?, precio_tienda = ?, stock_minimo = 5
+                 cantidad = ?, precio_proveedor = ?, precio_tienda = ?, stock_minimo = 5, notas = ?
              WHERE id = ?`,
             [
                 nombre.trim(), categoria, Number(proveedor_id), fecha_ingreso,
                 fecha_vencimiento || null, Math.floor(Number(cantidad)),
-                Number(precio_proveedor), precioTienda, id,
+                Number(precio_proveedor), precioTienda, notas || null, id,
             ]
         );
 

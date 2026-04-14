@@ -170,6 +170,13 @@
                                 <input type="text" readonly value="5 unidades"
                                     style="background: var(--bg-main); cursor: not-allowed; color: var(--text-muted);" />
                             </div>
+
+                            <!-- Notas / Comentarios -->
+                            <div class="form-group full-width">
+                                <label for="notas">Notas / Comentarios (Opcional)</label>
+                                <textarea id="notas" rows="3"
+                                    placeholder="Añade algún comentario sobre el producto..."></textarea>
+                            </div>
                         </div>
 
                         <div class="form-actions">
@@ -267,14 +274,16 @@
         </div>
     </div>
 
-    <!-- ══ MODAL DETALLE PROVEEDOR ══════════════════════════════ -->
+    <!-- ══ MODAL DETALLE / EDITAR PROVEEDOR ══════════════════════════════ -->
     <div class="modal-overlay" id="modalDetalleProveedor" role="dialog" aria-modal="true">
         <div class="modal" style="max-width: 400px;">
             <div class="modal-header">
                 <h3 id="detalleProvTitulo">Proveedor</h3>
                 <button class="btn-close-modal" id="btnCerrarDetalleProveedor">✕</button>
             </div>
-            <div style="display: flex; flex-direction: column; gap: 14px;">
+
+            <!-- Vista de detalles -->
+            <div id="vistaDetalleProveedor" style="display: flex; flex-direction: column; gap: 14px;">
                 <div>
                     <label
                         style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.5px;">Nombre</label>
@@ -291,7 +300,34 @@
                         a cargo</label>
                     <p id="detProvPersona" style="font-weight: 500; font-size: 0.95rem; margin-top: 2px;">—</p>
                 </div>
+                <button class="btn-action" id="btnHabilitarEdicionProv"
+                    style="align-self: flex-start; margin-top: 8px;">
+                    <span class="material-symbols-outlined"
+                        style="font-size: 1rem; vertical-align: middle;">edit_square</span> Editar Datos
+                </button>
             </div>
+
+            <!-- Formulario de edición (oculto por defecto) -->
+            <form id="formEditarProveedor" novalidate style="display: none;">
+                <input type="hidden" id="editProvId" />
+                <div id="modalEditarProveedorAlert" class="form-alert"></div>
+                <div class="form-group">
+                    <label for="editProvNombre">Nombre *</label>
+                    <input type="text" id="editProvNombre" required />
+                </div>
+                <div class="form-group">
+                    <label for="editProvContacto">Contacto *</label>
+                    <input type="text" id="editProvContacto" required />
+                </div>
+                <div class="form-group">
+                    <label for="editProvPersona">Persona a cargo *</label>
+                    <input type="text" id="editProvPersona" required />
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="btn-save">Guardar cambios</button>
+                    <button type="button" class="btn-cancel" id="btnCancelarEdicionProv">Cancelar</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -347,6 +383,10 @@
                         <label>Precio Tienda (Auto)</label>
                         <input type="text" id="editPrecioTiendaPreview" readonly
                             style="background: var(--bg-main); cursor: not-allowed; font-weight: 600; color: var(--verde-dark);" />
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="editNotas">Notas / Comentarios (Opcional)</label>
+                        <textarea id="editNotas" rows="3"></textarea>
                     </div>
                 </div>
                 <div class="form-actions">
@@ -515,6 +555,24 @@
             <div class="confirm-actions">
                 <button class="btn-danger" id="btnConfirmarEliminarUsuario">Sí, eliminar</button>
                 <button class="btn-cancel" id="btnCancelarEliminarUsuario">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ MODAL VER NOTA ═══════════════════════════════════════ -->
+    <div class="modal-overlay" id="modalNota" role="dialog" aria-modal="true">
+        <div class="modal" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Nota del Producto</h3>
+                <button class="btn-close-modal" id="btnCerrarModalNota">✕</button>
+            </div>
+            <div
+                style="margin-top: 10px; padding: 15px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                <p id="detalleNotaContenido"
+                    style="white-space: pre-wrap; font-size: 0.95rem; color: var(--cafe-dark);"></p>
+            </div>
+            <div class="form-actions" style="margin-top: 20px;">
+                <button class="btn-save" style="width: 100%;" id="btnEntendidoNota">Cerrar</button>
             </div>
         </div>
     </div>

@@ -156,7 +156,7 @@ document.getElementById('formProveedor')?.addEventListener('submit', async (e) =
     }
 });
 
-// Modal detalle proveedor
+// Modal detalle / editar proveedor
 document.getElementById('btnCerrarDetalleProveedor')?.addEventListener('click', () => cerrarModal('modalDetalleProveedor'));
 document.getElementById('modalDetalleProveedor')?.addEventListener('click', (e) => {
     if (e.target.id === 'modalDetalleProveedor') cerrarModal('modalDetalleProveedor');
@@ -172,9 +172,75 @@ async function mostrarDetalleProveedor(id) {
         document.getElementById('detProvNombre').textContent = p.nombre;
         document.getElementById('detProvContacto').textContent = p.contacto;
         document.getElementById('detProvPersona').textContent = p.persona_cargo;
+        
+        // Reset state to view mode
+        document.getElementById('vistaDetalleProveedor').style.display = 'flex';
+        document.getElementById('formEditarProveedor').style.display = 'none';
+        
+        // Populate edit form
+        document.getElementById('editProvId').value = p.id;
+        document.getElementById('editProvNombre').value = p.nombre;
+        document.getElementById('editProvContacto').value = p.contacto;
+        document.getElementById('editProvPersona').value = p.persona_cargo;
+
         abrirModal('modalDetalleProveedor');
     } catch (_) { showToast('Error al cargar proveedor', 'error'); }
 }
+
+// Logic for Provider Edit
+document.getElementById('btnHabilitarEdicionProv')?.addEventListener('click', () => {
+    document.getElementById('vistaDetalleProveedor').style.display = 'none';
+    document.getElementById('formEditarProveedor').style.display = 'block';
+    hideFormAlert('modalEditarProveedorAlert');
+});
+
+document.getElementById('btnCancelarEdicionProv')?.addEventListener('click', () => {
+    document.getElementById('formEditarProveedor').style.display = 'none';
+    document.getElementById('vistaDetalleProveedor').style.display = 'flex';
+});
+
+document.getElementById('formEditarProveedor')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editProvId').value;
+    const nombre = document.getElementById('editProvNombre').value.trim();
+    const contacto = document.getElementById('editProvContacto').value.trim();
+    const persona_cargo = document.getElementById('editProvPersona').value.trim();
+
+    if (!nombre || !contacto || !persona_cargo) {
+        showFormAlert('modalEditarProveedorAlert', 'Completa todos los campos principales', 'error');
+        return;
+    }
+
+    const btn = e.submitter;
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+
+    try {
+        const res = await fetch(`${API}/proveedores/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre, contacto, persona_cargo }),
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+            showFormAlert('modalEditarProveedorAlert', data.mensaje || 'Error al guardar', 'error');
+            return;
+        }
+
+        showToast('Proveedor actualizado');
+        await loadProveedores();
+        mostrarDetalleProveedor(id); // Reload the modal view mode
+        
+        // Refresh inventory if the updated provider is referenced
+        await loadInventario();
+    } catch (_) {
+        showFormAlert('modalEditarProveedorAlert', 'Error de conexión', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar cambios';
+    }
+});
 
 // ─── Tabla de inventario ─────────────────────────────────────
 
@@ -198,6 +264,10 @@ function renderTabla(lista) {
             ? `<a href="#" class="prov-link" data-prov-id="${p.proveedor_id}" style="color: var(--verde-dark); text-decoration: underline; cursor: pointer;">${escapeHtml(p.proveedor_nombre)}</a>`
             : '<span style="color:var(--text-muted)">—</span>';
 
+        const btnNotaStr = p.notas 
+            ? `<button class="btn-action btn-nota" data-id="${p.id}" data-nota="${escapeHtml(p.notas)}" title="Ver nota" style="border-color: var(--verde-dark); color: var(--verde-dark);"><span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: middle;">chat</span></button>`
+            : `<button class="btn-action btn-nota" data-id="${p.id}" data-nota="" title="Sin nota" disabled style="opacity: 0.4; border-color: var(--border-light); cursor: not-allowed;"><span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: middle;">chat</span></button>`;
+
         return `
     <tr data-id="${p.id}">
       <td>${escapeHtml(p.nombre)}</td>
@@ -208,7 +278,8 @@ function renderTabla(lista) {
       <td style="font-weight:600; color: var(--verde-dark);">${formatPrecio(p.precio_tienda)}</td>
       <td>${formatFecha(p.fecha_ingreso)}</td>
       <td>${formatFecha(p.fecha_vencimiento)}</td>
-      <td>
+      <td style="white-space: nowrap;">
+        ${btnNotaStr}
         <button class="btn-action btn-edit" data-id="${p.id}" title="Editar">Editar</button>
         <button class="btn-action btn-delete" data-id="${p.id}" title="Eliminar">Eliminar</button>
       </td>
@@ -232,6 +303,15 @@ function renderTabla(lista) {
     );
     tbody.querySelectorAll('.prov-link').forEach(link =>
         link.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalleProveedor(Number(link.dataset.provId)); })
+    );
+    tbody.querySelectorAll('.btn-nota').forEach(btn =>
+        btn.addEventListener('click', () => {
+            const nota = btn.dataset.nota;
+            if (nota) {
+                document.getElementById('detalleNotaContenido').textContent = nota;
+                abrirModal('modalNota');
+            }
+        })
     );
 }
 
@@ -321,6 +401,7 @@ function resetFormAlta() {
     document.getElementById('productoId').value = '';
     document.getElementById('precio_tienda_preview').value = '$0';
     document.getElementById('vencimientoGroup').style.display = 'none';
+    if(document.getElementById('notas')) document.getElementById('notas').value = '';
     hideFormAlert('formAlert');
     form.querySelectorAll('input, select').forEach(el => el.classList.remove('error'));
 }
@@ -383,6 +464,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
     const precio_proveedor = document.getElementById('precio_proveedor').value;
     const tieneVenc = document.getElementById('tieneVencimiento').checked;
     const fecha_vencimiento = tieneVenc ? document.getElementById('fecha_vencimiento').value : null;
+    const notas = document.getElementById('notas') ? document.getElementById('notas').value.trim() : '';
 
     if (!nombre || !categoria || !proveedor_id || !fecha_ingreso || !cantidad || !precio_proveedor) {
         showFormAlert('formAlert', 'Por favor completa todos los campos requeridos');
@@ -402,7 +484,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
         const res = await fetch(`${API}/inventario`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad: Math.floor(Number(cantidad)), precio_proveedor: Number(precio_proveedor) }),
+            body: JSON.stringify({ nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad: Math.floor(Number(cantidad)), precio_proveedor: Number(precio_proveedor), notas }),
         });
         const data = await res.json();
 
@@ -439,6 +521,7 @@ function abrirModalEdicion(id) {
     document.getElementById('editCantidad').value = p.cantidad;
     document.getElementById('editPrecioProveedor').value = p.precio_proveedor;
     document.getElementById('editPrecioTiendaPreview').value = formatPrecio(p.precio_tienda);
+    if(document.getElementById('editNotas')) document.getElementById('editNotas').value = p.notas || '';
 
     const tieneVenc = !!p.fecha_vencimiento;
     document.getElementById('editTieneVencimiento').checked = tieneVenc;
@@ -462,6 +545,7 @@ document.getElementById('editForm').addEventListener('submit', async (e) => {
     const precio_proveedor = document.getElementById('editPrecioProveedor').value;
     const tieneVenc = document.getElementById('editTieneVencimiento').checked;
     const fecha_vencimiento = tieneVenc ? document.getElementById('editFechaVencimiento').value : null;
+    const notas = document.getElementById('editNotas') ? document.getElementById('editNotas').value.trim() : '';
 
     if (!nombre || !categoria || !proveedor_id || !fecha_ingreso || !cantidad || !precio_proveedor) {
         showFormAlert('modalAlert', 'Completa todos los campos requeridos');
@@ -475,7 +559,7 @@ document.getElementById('editForm').addEventListener('submit', async (e) => {
         const res = await fetch(`${API}/inventario/${id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad: Math.floor(Number(cantidad)), precio_proveedor: Number(precio_proveedor) }),
+            body: JSON.stringify({ nombre, categoria, proveedor_id, fecha_ingreso, fecha_vencimiento, cantidad: Math.floor(Number(cantidad)), precio_proveedor: Number(precio_proveedor), notas }),
         });
         const data = await res.json();
 
@@ -539,7 +623,11 @@ document.getElementById('btnCerrarModal').addEventListener('click', () => cerrar
 document.getElementById('btnCancelarEdit').addEventListener('click', () => cerrarModal('modalEdicion'));
 document.getElementById('btnCancelarEliminar').addEventListener('click', () => cerrarModal('modalEliminar'));
 
-['modalEdicion', 'modalEliminar', 'modalStockAlert', 'modalToggleUsuario', 'modalEliminarUsuario'].forEach(id => {
+// Cerrar Modal Notas
+document.getElementById('btnCerrarModalNota')?.addEventListener('click', () => cerrarModal('modalNota'));
+document.getElementById('btnEntendidoNota')?.addEventListener('click', () => cerrarModal('modalNota'));
+
+['modalEdicion', 'modalEliminar', 'modalStockAlert', 'modalToggleUsuario', 'modalEliminarUsuario', 'modalNota'].forEach(id => {
     document.getElementById(id)?.addEventListener('click', (e) => {
         if (e.target.id === id) cerrarModal(id);
     });

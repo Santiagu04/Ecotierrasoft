@@ -45,6 +45,7 @@ const pool = mysql.createPool({
       { name: 'fecha_vencimiento', sql: 'DATE NULL' },
       { name: 'precio_proveedor', sql: 'DECIMAL(12,2) NOT NULL DEFAULT 0' },
       { name: 'precio_tienda', sql: 'DECIMAL(12,2) NOT NULL DEFAULT 0' },
+      { name: 'notas', sql: 'TEXT NULL' },
     ];
 
     for (const col of newCols) {

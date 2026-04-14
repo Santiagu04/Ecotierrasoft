@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS productos_insumos (
   precio_proveedor    DECIMAL(12,2) NOT NULL DEFAULT 0,
   precio_tienda       DECIMAL(12,2) NOT NULL DEFAULT 0,
   stock_minimo        INT UNSIGNED  NOT NULL DEFAULT 5,
+  notas               TEXT          NULL,
   ultima_actualizacion TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
                                     ON UPDATE CURRENT_TIMESTAMP,
   creado_por          INT UNSIGNED  NULL,

@@ -210,7 +210,21 @@
         </div>
     </div>
 
-    <!-- ══ MODAL CAMBIAR CONTRASEÑA ═══════════════════════════ -->
+    <!-- ══ MODAL VER NOTA ═══════════════════════════════════════ -->
+    <div class="modal-overlay" id="modalNota" role="dialog" aria-modal="true">
+        <div class="modal" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Nota del Producto</h3>
+                <button class="btn-close-modal" id="btnCerrarModalNota">✕</button>
+            </div>
+            <div style="margin-top: 10px; padding: 15px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-sm);">
+                <p id="detalleNotaContenido" style="white-space: pre-wrap; font-size: 0.95rem; color: var(--cafe-dark);"></p>
+            </div>
+            <div class="form-actions" style="margin-top: 20px;">
+                <button class="btn-save" style="width: 100%;" id="btnEntendidoNota">Cerrar</button>
+            </div>
+        </div>
+    </div>
     <div class="modal-overlay" id="modalPass" role="dialog" aria-modal="true">
         <div class="modal" style="max-width: 400px;">
             <div class="modal-header">
@@ -293,6 +307,11 @@
                 const provLink = p.proveedor_nombre
                     ? `<a href="#" class="prov-link" data-prov-id="${p.proveedor_id}" style="color: var(--verde-dark); text-decoration: underline; cursor: pointer;">${escapeHtml(p.proveedor_nombre)}</a>`
                     : '<span style="color:var(--text-muted)">—</span>';
+                
+                const btnNotaStr = p.notas 
+                    ? `<button class="btn-action btn-nota" data-id="${p.id}" data-nota="${escapeHtml(p.notas)}" title="Ver nota" style="border-color: var(--verde-dark); color: var(--verde-dark);"><span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: middle;">chat</span></button>`
+                    : `<button class="btn-action btn-nota" data-id="${p.id}" data-nota="" title="Sin nota" disabled style="opacity: 0.4; border-color: var(--border-light); cursor: not-allowed;"><span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: middle;">chat</span></button>`;
+
                 return `
                 <tr data-id="${p.id}">
                     <td>${escapeHtml(p.nombre)}</td>
@@ -303,13 +322,20 @@
                     <td style="font-weight:600; color: var(--verde-dark);">${formatPrecio(p.precio_tienda)}</td>
                     <td>${formatFecha(p.fecha_ingreso)}</td>
                     <td>${formatFecha(p.fecha_vencimiento)}</td>
-                    <td><button class="btn-action btn-edit" data-id="${p.id}">Editar</button></td>
+                    <td style="white-space: nowrap;">${btnNotaStr} <button class="btn-action btn-edit" data-id="${p.id}">Editar</button></td>
                 </tr>`;
             }).join('');
             lista.forEach(p => { const tr = tbody.querySelector(`tr[data-id="${p.id}"]`); if (tr) applyRowColor(tr, p.cantidad); });
             updateFooter(lista);
             tbody.querySelectorAll('.btn-edit').forEach(btn => btn.addEventListener('click', () => abrirModalEdicion(Number(btn.dataset.id))));
             tbody.querySelectorAll('.prov-link').forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); mostrarDetalleProveedor(Number(link.dataset.provId)); }));
+            tbody.querySelectorAll('.btn-nota').forEach(btn => btn.addEventListener('click', () => {
+                const nota = btn.dataset.nota;
+                if (nota) {
+                    document.getElementById('detalleNotaContenido').textContent = nota;
+                    abrirModal('modalNota');
+                }
+            }));
         }
 
         function ordenarProductos(lista) {
@@ -397,6 +423,11 @@
         document.getElementById('btnCerrarStockAlert')?.addEventListener('click', () => cerrarModal('modalStockAlert'));
         document.getElementById('btnEntendidoStock')?.addEventListener('click', () => cerrarModal('modalStockAlert'));
         document.getElementById('modalStockAlert')?.addEventListener('click', (e) => { if (e.target.id === 'modalStockAlert') cerrarModal('modalStockAlert'); });
+
+        // Ver Nota
+        document.getElementById('btnCerrarModalNota')?.addEventListener('click', () => cerrarModal('modalNota'));
+        document.getElementById('btnEntendidoNota')?.addEventListener('click', () => cerrarModal('modalNota'));
+        document.getElementById('modalNota')?.addEventListener('click', (e) => { if (e.target.id === 'modalNota') cerrarModal('modalNota'); });
 
         // Cambiar contraseña
         document.getElementById('btnCambiarPass').addEventListener('click', () => { document.getElementById('formCambiarPass').reset(); abrirModal('modalPass'); });
